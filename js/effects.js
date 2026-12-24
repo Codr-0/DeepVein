@@ -1,10 +1,10 @@
-import { DROP_SIZES } from './data.js';
+import { ORES, SIZE_MODIFIERS, MUTATIONS } from './data.js';
 import { floorY } from './geometry.js';
-import { oreTex, oreBump, glowTex } from './textures.js';
+import { oreTex, oreBump, rustTex, crystalTex, glowTex } from './textures.js';
 import { scene, camera } from './scene.js';
 
 // =========================================================================
-// 12. PARTICLES, METALLIC DEFLECT SPARKS & PURE ORE DROPS
+// 12. PARTICLES, SPARKS, MUTATED ORE DROPS, WALL SHATTERS & DEATH PILES
 // =========================================================================
 export const particles = [];
 export const drops = [];
@@ -12,17 +12,41 @@ export const drops = [];
 export function spawnBurst(pos, color, count, power = 1) {
   for (let i = 0; i < count; i++) {
     const m = new THREE.Mesh(
-      new THREE.BoxGeometry(0.08, 0.08, 0.08),
+      new THREE.BoxGeometry(0.09, 0.09, 0.09),
       new THREE.MeshBasicMaterial({ color: i % 3 === 0 ? 0x55525a : color })
     );
     m.position.copy(pos);
     scene.add(m);
     particles.push({
       mesh: m,
-      vx: (Math.random() - 0.5) * 4.5 * power,
-      vy: (1.5 + Math.random() * 3.8) * power,
-      vz: (Math.random() - 0.5) * 4.5 * power,
+      vx: (Math.random() - 0.5) * 4.8 * power,
+      vy: (1.5 + Math.random() * 4.0) * power,
+      vz: (Math.random() - 0.5) * 4.8 * power,
       life: 0.45 + Math.random() * 0.35
+    });
+  }
+}
+
+export function spawnWallShatterBurst(wall) {
+  const origin = new THREE.Vector3(wall.x, wall.y + Math.min(3.5, wall.ch * 0.4), wall.z);
+  for (let i = 0; i < 42; i++) {
+    const isSpark = i % 4 === 0;
+    const m = new THREE.Mesh(
+      new THREE.BoxGeometry(isSpark ? 0.14 : 0.36, isSpark ? 0.14 : 0.32, isSpark ? 0.18 : 0.30),
+      new THREE.MeshBasicMaterial({ color: isSpark ? 0xffc04d : (i % 2 === 0 ? 0x4b444c : 0x2c272c) })
+    );
+    m.position.set(
+      origin.x + (Math.random() - 0.5) * wall.hw * 1.1,
+      origin.y + (Math.random() - 0.5) * 3.0,
+      origin.z + (Math.random() - 0.5) * 1.0
+    );
+    scene.add(m);
+    particles.push({
+      mesh: m,
+      vx: (Math.random() - 0.5) * 10.5,
+      vy: 2.2 + Math.random() * 6.5,
+      vz: (Math.random() - 0.5) * 11.5,
+      life: 0.7 + Math.random() * 0.55
     });
   }
 }
@@ -36,63 +60,147 @@ export function spawnDeflectSparks(pos) {
     );
     m.position.copy(pos);
     scene.add(m);
-    const vx = toCam.x * (2.6 + Math.random() * 2.5) + (Math.random() - 0.5) * 5.2;
-    const vy = 1.6 + Math.random() * 4.2;
-    const vz = toCam.z * (2.6 + Math.random() * 2.5) + (Math.random() - 0.5) * 5.2;
     particles.push({
       mesh: m,
-      vx, vy, vz,
+      vx: toCam.x * (2.6 + Math.random() * 2.5) + (Math.random() - 0.5) * 5.2,
+      vy: 1.6 + Math.random() * 4.2,
+      vz: toCam.z * (2.6 + Math.random() * 2.5) + (Math.random() - 0.5) * 5.2,
       life: 0.28 + Math.random() * 0.22
     });
   }
 }
 
+function buildDropMesh(oreDef, sizeDef, mutDef, qty = 1) {
+  const g = new THREE.Group();
+  const isRust = mutDef.id === 'rust';
+  const useCrystalMap = mutDef.id === 'crystal';
+  const gemMat = new THREE.MeshStandardMaterial({
+    color: isRust ? 0x9c5834 : oreDef.color,
+    map: isRust ? rustTex : (useCrystalMap ? crystalTex : oreTex),
+    bumpMap: oreBump,
+    bumpScale: 0.09,
+    emissive: isRust ? 0x451f0e : oreDef.color,
+    emissiveIntensity: isRust ? 0.22 : (oreDef.emissive * 0.9 + mutDef.emissive * 0.4),
+    roughness: isRust ? 0.9 : mutDef.roughness,
+    metalness: isRust ? 0.12 : Math.max(0.24, mutDef.metalness),
+    flatShading: true
+  });
+
+  const sc = sizeDef.dropScale * (qty > 1 ? 1.2 : 1.0);
+  const mainCrystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.18 * sc, 0), gemMat);
+  mainCrystal.scale.set(0.85, 1.28, 0.85);
+  g.add(mainCrystal);
+
+  if (sizeDef.id === 'large' || mutDef.rank >= 2 || qty > 1) {
+    const sMat = mutDef.rank >= 2
+      ? new THREE.MeshStandardMaterial({
+          color: mutDef.color,
+          emissive: mutDef.haloColor,
+          emissiveIntensity: mutDef.emissive,
+          roughness: mutDef.roughness,
+          metalness: mutDef.metalness,
+          flatShading: true
+        })
+      : gemMat;
+    const shard1 = new THREE.Mesh(new THREE.OctahedronGeometry(0.12 * sc, 0), sMat);
+    shard1.position.set(0.13 * sc, -0.04, 0.07 * sc);
+    shard1.rotation.set(0.4, 0.3, -0.5);
+    const shard2 = new THREE.Mesh(new THREE.OctahedronGeometry(0.10 * sc, 0), sMat);
+    shard2.position.set(-0.11 * sc, -0.04, -0.06 * sc);
+    shard2.rotation.set(-0.3, 0.8, 0.45);
+    g.add(shard1, shard2);
+  }
+
+  if (mutDef.rank >= 2 || sizeDef.id === 'large' || qty > 1) {
+    const aura = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: glowTex,
+      color: mutDef.rank >= 2 ? mutDef.haloColor : oreDef.color,
+      blending: THREE.AdditiveBlending,
+      transparent: true,
+      opacity: mutDef.id === 'crystal' ? 0.8 : (mutDef.rank >= 3 ? 0.68 : 0.48),
+      depthWrite: false
+    }));
+    const aScale = 0.85 + mutDef.rank * 0.14 + (qty > 1 ? 0.35 : 0);
+    aura.scale.set(aScale, aScale, 1);
+    g.add(aura);
+  }
+  return g;
+}
+
 export function spawnDrops(oreNode, brokeOnCrit) {
-  const count = 3 + Math.floor(Math.random() * 3);
-  const fy = floorY(oreNode.group.position.z);
+  const sz = oreNode.sizeDef || SIZE_MODIFIERS.normal;
+  const mut = oreNode.mutDef || MUTATIONS.none;
+  const range = sz.dropMax - sz.dropMin + 1;
+  const count = sz.dropMin + Math.floor(Math.random() * range) + (brokeOnCrit ? 1 : 0);
+
+  // Wall ores eject inward slightly so crystals fall cleanly onto the floor instead of behind the wall
+  const spawnOrigin = oreNode.group.position.clone();
+  if (oreNode.isWall && oreNode.wallNormal) {
+    spawnOrigin.addScaledVector(oreNode.wallNormal, 0.85);
+  }
+  const fy = floorY(spawnOrigin.z);
+
   for (let i = 0; i < count; i++) {
-    const roll = Math.random();
-    const largeChance = brokeOnCrit ? 0.24 : 0.13;
-    const sizeId = roll < largeChance ? 'large' : (roll < largeChance + 0.32 ? 'medium' : 'small');
-    const sz = DROP_SIZES[sizeId];
-
-    const g = new THREE.Group();
-    const gemMat = new THREE.MeshStandardMaterial({
-      color: oreNode.def.color, map: oreTex, bumpMap: oreBump, bumpScale: 0.09,
-      emissive: oreNode.def.color,
-      emissiveIntensity: sizeId === 'large' ? 1.5 : 1.2,
-      roughness: 0.18, metalness: 0.22, flatShading: true
-    });
-    const mainCrystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.18 * sz.scale, 0), gemMat);
-    mainCrystal.scale.set(0.85, 1.28, 0.85);
-    g.add(mainCrystal);
-
-    if (sizeId === 'large') {
-      const shard1 = new THREE.Mesh(new THREE.OctahedronGeometry(0.13 * sz.scale, 0), gemMat);
-      shard1.position.set(0.14, -0.05, 0.08); shard1.rotation.set(0.4, 0.3, -0.5);
-      const shard2 = new THREE.Mesh(new THREE.OctahedronGeometry(0.11 * sz.scale, 0), gemMat);
-      shard2.position.set(-0.12, -0.04, -0.07); shard2.rotation.set(-0.3, 0.8, 0.45);
-      const aura = new THREE.Sprite(new THREE.SpriteMaterial({
-        map: glowTex, color: oreNode.def.color, blending: THREE.AdditiveBlending, transparent: true, opacity: 0.55, depthWrite: false
-      }));
-      aura.scale.set(0.95, 0.95, 1);
-      g.add(shard1, shard2, aura);
-    }
-
-    g.position.copy(oreNode.group.position);
+    const g = buildDropMesh(oreNode.def, sz, mut, 1);
+    g.position.copy(spawnOrigin);
     scene.add(g);
 
-    const ang = (i / count) * Math.PI * 2 + Math.random() * 0.5;
+    const ang = (i / Math.max(1, count)) * Math.PI * 2 + Math.random() * 0.5;
+    let vx = Math.cos(ang) * (1.1 + Math.random() * 1.25);
+    let vz = Math.sin(ang) * (1.1 + Math.random() * 1.25);
+    if (oreNode.isWall && oreNode.wallNormal) {
+      vx += oreNode.wallNormal.x * 1.35;
+      vz += oreNode.wallNormal.z * 1.35;
+    }
+
     drops.push({
       oreId: oreNode.oreId,
-      sizeId,
+      sizeId: sz.id,
+      mutationId: mut.id,
+      qty: 1,
+      isDeathDrop: false,
       mesh: g,
-      vx: Math.cos(ang) * (1.2 + Math.random() * 1.4),
-      vy: 3.3 + Math.random() * 1.6,
-      vz: Math.sin(ang) * (1.2 + Math.random() * 1.4),
-      floor: fy + 0.16 * sz.scale,
+      vx,
+      vy: 3.1 + Math.random() * 1.5,
+      vz,
+      floor: fy + 0.18 * sz.dropScale,
       settled: false,
       phase: Math.random() * 6.28
     });
   }
+}
+
+// Drop every ore in the player's pack at the death spot (grouped per key for smooth performance)
+export function spawnDeathOreDrops(invSnapshot, x, y, z) {
+  const entries = Object.entries(invSnapshot).filter(([, c]) => c > 0);
+  const fy = floorY(z);
+  entries.forEach(([key, count], idx) => {
+    const [oreId, rawSize = 'normal', mutId = 'none'] = key.split('|');
+    const sizeId = rawSize === 'medium' ? 'normal' : rawSize;
+    const oreDef = ORES[oreId];
+    if (!oreDef) return;
+    const sz = SIZE_MODIFIERS[sizeId] || SIZE_MODIFIERS.normal;
+    const mut = MUTATIONS[mutId] || MUTATIONS.none;
+
+    const g = buildDropMesh(oreDef, sz, mut, count);
+    g.position.set(x, Math.max(y, fy + 0.65), z);
+    scene.add(g);
+
+    const ang = (idx / Math.max(1, entries.length)) * Math.PI * 2;
+    const spread = Math.min(2.6, 0.75 + entries.length * 0.08);
+    drops.push({
+      oreId,
+      sizeId: sz.id,
+      mutationId: mut.id,
+      qty: count,
+      isDeathDrop: true,
+      mesh: g,
+      vx: Math.cos(ang) * spread,
+      vy: 3.2 + Math.random() * 1.3,
+      vz: Math.sin(ang) * spread,
+      floor: fy + 0.22 * sz.dropScale,
+      settled: false,
+      phase: Math.random() * 6.28
+    });
+  });
 }
