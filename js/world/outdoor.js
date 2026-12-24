@@ -33,21 +33,21 @@ for (let i = 0; i < peakCount; i++) {
   scene.add(peak);
 }
 
-// Outdoor Grass Ground Plane (dropped to -0.03 to eliminate seam overlap with cave floor)
+// Outdoor Grass Ground Plane (starts cleanly at z = 8.22 to prevent seam overlap with cave floor)
 const grassPlane = new THREE.Mesh(
-  new THREE.PlaneGeometry(66, 46),
+  new THREE.PlaneGeometry(66, 45.6),
   new THREE.MeshStandardMaterial({ map: grassTex, roughness: 0.98, metalness: 0.0 })
 );
 grassPlane.rotation.x = -Math.PI / 2;
-grassPlane.position.set(0, -0.03, 30.8);
+grassPlane.position.set(0, -0.03, 31.02);
 scene.add(grassPlane);
 
-// Winding Mud Path from z = 40 into cave entrance (z = 8.0)
+// Winding Mud Path from z = 40 to cave floor threshold (z = 8.22 — zero Z-fighting overlap!)
 const pVerts = [], pUvs = [], pIdx = [];
 const pSteps = 28;
 for (let i = 0; i <= pSteps; i++) {
   const t = i / pSteps;
-  const z = 40 + (7.8 - 40) * t;
+  const z = 40 + (8.22 - 40) * t;
   const cx = pathCenterX(z);
   const pw = 2.6 + (t > 0.85 ? (t - 0.85) * 8 : 0);
   pVerts.push(cx - pw, 0.02, z, cx + pw, 0.02, z);
@@ -119,7 +119,7 @@ function addTree(x, z, sc = 1) {
     g.add(cone);
   }
   const sh = new THREE.Mesh(new THREE.PlaneGeometry(3.8 * sc, 3.8 * sc), new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false }));
-  sh.rotation.x = -Math.PI / 2; sh.position.y = 0.025;
+  sh.rotation.x = -Math.PI / 2; sh.position.y = 0.045;
   g.add(sh);
   scene.add(g);
   colliders.push({ x, z, r: 0.72 * sc });
@@ -139,7 +139,7 @@ function addBoulder(x, z, s) {
   b.rotation.set(0.2, Math.random() * 3, 0.1);
   scene.add(b);
   const sh = new THREE.Mesh(new THREE.PlaneGeometry(s * 2.8, s * 2.8), new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false }));
-  sh.rotation.x = -Math.PI / 2; sh.position.set(x, 0.01, z);
+  sh.rotation.x = -Math.PI / 2; sh.position.set(x, 0.015, z);
   scene.add(sh);
   colliders.push({ x, z, r: s * 0.95 });
 }
@@ -305,26 +305,4 @@ export const bHead = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.46, 0.46), new
 bHead.position.y = 1.98;
 export const bHelmet = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, 0.24, 10), new THREE.MeshStandardMaterial({ color: 0xc9963b, metalness: 0.5, roughness: 0.4 }));
 bHelmet.position.y = 2.25;
-bramBody.add(torso, apron, bHead, bHelmet);
-
-// Interactive 3D Leather Wallet on Bram's Counter (ONLY place showing your money!)
-const walletGroup = new THREE.Group();
-walletGroup.position.set(0.88, 1.205, 1.22);
-walletGroup.rotation.y = -0.25;
-bramGroup.add(walletGroup);
-
-const wBody = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.08, 0.24), new THREE.MeshStandardMaterial({ color: 0x4a2e1a, roughness: 0.85 }));
-const wFlap = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.03, 0.14), new THREE.MeshStandardMaterial({ color: 0x6b4426, roughness: 0.8 }));
-wFlap.position.set(0, 0.045, 0.05);
-const wClasp = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.025, 8), new THREE.MeshStandardMaterial({ color: 0xf5c85b, metalness: 0.85, roughness: 0.25 }));
-wClasp.position.set(0, 0.055, 0.09);
-const wCoin = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.015, 0.09), new THREE.MeshStandardMaterial({ color: 0xffd966, emissive: 0x6e4d00, emissiveIntensity: 0.45, metalness: 0.6 }));
-wCoin.position.set(0.04, 0.02, -0.1);
-walletGroup.add(wBody, wFlap, wClasp, wCoin);
-
-export const walletHitbox = new THREE.Mesh(
-  new THREE.BoxGeometry(0.72, 0.40, 0.58),
-  new THREE.MeshBasicMaterial({ visible: false })
-);
-walletHitbox.position.y = 0.08;
-walletGroup.add(walletHitbox);
+bram
