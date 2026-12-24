@@ -11,6 +11,7 @@
 <body>
 
 <div id="dmg-layer"></div>
+<div id="hit-flash"></div>
 
 <!-- HUD (Money counter removed; look at the wallet on Bram's counter!) -->
 <div id="hud">
@@ -40,38 +41,57 @@
     <p id="banner-sub">Coal · Copper</p>
   </div>
 
+  <!-- Player HP Bar (hidden unless HP changes, then fades back out) -->
+  <div id="player-hp-hud" class="hud-pill">
+    <div id="player-hp-head">
+      <span id="player-hp-label">HP</span>
+      <span id="player-hp-text">100 / 100</span>
+    </div>
+    <div id="player-hp-track">
+      <div id="player-hp-fill"></div>
+    </div>
+  </div>
+
   <div id="toast-area"></div>
-  <div id="hud-bottom">LMB Mine · E Grab / Shop / Cart · W/S Drive Cart · Hold F Pack · H Light · Shift Run · M Audio</div>
+  <div id="hud-bottom">LMB Mine (Ores/Walls/Rocklings) · E Grab / Shop / Cart · W/S Cart (Ram Walls!) · Hold F + Wheel Pack · H Light · Shift Run</div>
 </div>
 
 <!-- Start Screen -->
 <div id="start-screen">
   <div class="title-card">
     <h1>DEEPVEIN</h1>
-    <div class="title-sub">Descend into the living rock. Mine, sell, evolve.</div>
+    <div class="title-sub">Descend into the living rock. Mine, survive, evolve.</div>
     <div class="controls-grid">
       <div><span class="key-tag">WASD</span>Move / Arrows</div>
       <div><span class="key-tag">Mouse</span>Look (or drag)</div>
-      <div><span class="key-tag">LMB</span>Mine (hold/tap)</div>
+      <div><span class="key-tag">LMB</span>Mine Ores / Rocklings</div>
       <div><span class="key-tag">E</span>Pick up / Shop / Cart</div>
-      <div><span class="key-tag">W/S</span>Drive cart (aim dir)</div>
-      <div><span class="key-tag">Hold F</span>Check Pack X/MAX</div>
+      <div><span class="key-tag">W/S</span>Drive / Ram Barriers</div>
+      <div><span class="key-tag">Hold F</span>Pack + Wheel Scroll</div>
       <div><span class="key-tag">H</span>Helmet Light</div>
-      <div><span class="key-tag">Space</span>Hop / Exit Cart</div>
+      <div><span class="key-tag">Space</span>Jump / Exit Cart</div>
     </div>
     <button id="enter-btn" class="btn-primary">ENTER MINE</button>
   </div>
 </div>
 
-<!-- Shop Modal -->
+<!-- Death / Respawn Overlay -->
+<div id="death-overlay">
+  <div class="death-card">
+    <h2>KNOCKED OUT</h2>
+    <p id="death-cause">Overwhelmed by a Rockling.</p>
+    <div id="death-losses"></div>
+    <div id="death-timer">Respawning in 3s...</div>
+    <button id="respawn-btn" class="btn-primary">RESPAWN NOW</button>
+  </div>
+</div>
+
+<!-- Shop Modal (NO wallet/balance display — check Bram's 3D wallet on the counter!) -->
 <div id="shop-overlay">
   <div class="shop-modal">
     <div class="shop-header">
       <h3>Bram's Den</h3>
-      <div style="display:flex;align-items:center;">
-        <span class="shop-gold" id="shop-gold">$0</span>
-        <button class="shop-close" id="shop-close-btn">Close (ESC)</button>
-      </div>
+      <button class="shop-close" id="shop-close-btn">Close (ESC)</button>
     </div>
     <div id="bram-chat">
       <div class="bram-avatar">B</div>
@@ -82,6 +102,7 @@
     </div>
     <div class="shop-tabs">
       <button class="shop-tab active" data-tab="sell">Sell Ores</button>
+      <button class="shop-tab" data-tab="values">Ore Values</button>
       <button class="shop-tab" data-tab="picks">Pickaxes</button>
       <button class="shop-tab" data-tab="packs">Backpacks</button>
     </div>
