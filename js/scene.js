@@ -7,7 +7,7 @@ export const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x3a2a24);
 scene.fog = new THREE.FogExp2(0x3a2a24, 0.011);
 
-export const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.08, 1400);
+export const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.08, 2400);
 export const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
@@ -25,7 +25,7 @@ sunLight.position.set(-14, 18, 24);
 scene.add(sunLight);
 
 // Player Helmet Flashlight (mounted on camera)
-export const headlamp = new THREE.SpotLight(0xfff1d6, 0, 42, Math.PI * 0.25, 0.55, 1.1);
+export const headlamp = new THREE.SpotLight(0xfff1d6, 0, 44, Math.PI * 0.25, 0.55, 1.1);
 headlamp.position.set(0, 0.12, 0.05);
 headlamp.target.position.set(0, -0.05, -10);
 camera.add(headlamp);
