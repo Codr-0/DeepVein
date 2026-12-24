@@ -9,12 +9,12 @@ import {
 // =========================================================================
 // 6. OUTDOOR CLEARING, MUD PATH, GRASS, TREES, CLIFF & DUSK SKY
 // =========================================================================
-// Enlarged Dusk Sky Dome enclosing the entire cave system down to z = -360
+// Enlarged Dusk Sky Dome enclosing the full 16-zone cave down to z = -832
 const skyDome = new THREE.Mesh(
-  new THREE.SphereGeometry(680, 32, 20),
+  new THREE.SphereGeometry(1250, 32, 20),
   new THREE.MeshBasicMaterial({ map: makeDuskSkyTexture(), side: THREE.BackSide, fog: false })
 );
-skyDome.position.set(0, -10, 16);
+skyDome.position.set(0, -10, -260);
 scene.add(skyDome);
 
 // Distant Mountain Ridge Silhouettes (70% arc leaving the -Z cave entrance open!)
@@ -33,24 +33,24 @@ for (let i = 0; i < peakCount; i++) {
   scene.add(peak);
 }
 
-// Outdoor Grass Ground Plane
+// Outdoor Grass Ground Plane (dropped to -0.03 to eliminate seam overlap with cave floor)
 const grassPlane = new THREE.Mesh(
   new THREE.PlaneGeometry(66, 46),
   new THREE.MeshStandardMaterial({ map: grassTex, roughness: 0.98, metalness: 0.0 })
 );
 grassPlane.rotation.x = -Math.PI / 2;
-grassPlane.position.set(0, -0.01, 29);
+grassPlane.position.set(0, -0.03, 30.8);
 scene.add(grassPlane);
 
-// Winding Mud Path from z = 40 into cave entrance (z = 7.5)
+// Winding Mud Path from z = 40 into cave entrance (z = 8.0)
 const pVerts = [], pUvs = [], pIdx = [];
 const pSteps = 28;
 for (let i = 0; i <= pSteps; i++) {
   const t = i / pSteps;
-  const z = 40 + (7.5 - 40) * t;
+  const z = 40 + (7.8 - 40) * t;
   const cx = pathCenterX(z);
   const pw = 2.6 + (t > 0.85 ? (t - 0.85) * 8 : 0);
-  pVerts.push(cx - pw, 0.015, z, cx + pw, 0.015, z);
+  pVerts.push(cx - pw, 0.02, z, cx + pw, 0.02, z);
   pUvs.push(0, t * 4, 1, t * 4);
   if (i < pSteps) {
     const k = i * 2;
@@ -64,7 +64,7 @@ pathGeo.setIndex(pIdx);
 pathGeo.computeVertexNormals();
 scene.add(new THREE.Mesh(pathGeo, new THREE.MeshStandardMaterial({ map: mudTex, roughness: 0.96 })));
 
-// Pebbles / stepping stones along path edges (textured with wall stone)
+// Pebbles / stepping stones along path edges
 const pebbleMat = new THREE.MeshStandardMaterial({ color: 0xd0ccd4, map: objRockTex, bumpMap: objRockBump, bumpScale: 0.12, roughness: 0.92, flatShading: true });
 for (let z = 36; z > 9; z -= 2.3) {
   const cx = pathCenterX(z);
@@ -93,7 +93,7 @@ for (let i = 0; i < 65; i++) {
     blade.rotation.z = (Math.random() - 0.5) * 0.45;
     tuft.add(blade);
   }
-  tuft.position.set(x, 0, z);
+  tuft.position.set(x, -0.02, z);
   scene.add(tuft);
 }
 
@@ -105,7 +105,7 @@ const leafMats = [
 ];
 function addTree(x, z, sc = 1) {
   const g = new THREE.Group();
-  g.position.set(x, 0, z);
+  g.position.set(x, -0.02, z);
   const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.22 * sc, 0.34 * sc, 2.2 * sc, 6), trunkMat);
   trunk.position.y = 1.1 * sc;
   g.add(trunk);
@@ -119,7 +119,7 @@ function addTree(x, z, sc = 1) {
     g.add(cone);
   }
   const sh = new THREE.Mesh(new THREE.PlaneGeometry(3.8 * sc, 3.8 * sc), new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false }));
-  sh.rotation.x = -Math.PI / 2; sh.position.y = 0.02;
+  sh.rotation.x = -Math.PI / 2; sh.position.y = 0.025;
   g.add(sh);
   scene.add(g);
   colliders.push({ x, z, r: 0.72 * sc });
@@ -139,7 +139,7 @@ function addBoulder(x, z, s) {
   b.rotation.set(0.2, Math.random() * 3, 0.1);
   scene.add(b);
   const sh = new THREE.Mesh(new THREE.PlaneGeometry(s * 2.8, s * 2.8), new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false }));
-  sh.rotation.x = -Math.PI / 2; sh.position.set(x, 0.02, z);
+  sh.rotation.x = -Math.PI / 2; sh.position.set(x, 0.01, z);
   scene.add(sh);
   colliders.push({ x, z, r: s * 0.95 });
 }
@@ -255,7 +255,7 @@ const counter = new THREE.Mesh(new THREE.BoxGeometry(3.85, 1.05, 0.95), woodMat)
 counter.position.set(0, 0.62, 1.15);
 bramGroup.add(counter);
 
-// Sample glowing ores on left side of counter (with unified mineral texture)
+// Sample glowing ores on left side of counter
 [0xff9248, 0x35ff8d, 0x38f2ff].forEach((c, i) => {
   const sample = new THREE.Mesh(
     new THREE.OctahedronGeometry(0.15, 0),
@@ -279,7 +279,7 @@ bramGroup.add(wallPickHandle, wallPickHead);
 
 const denSign = new THREE.Mesh(
   new THREE.BoxGeometry(2.85, 0.82, 0.12),
-  new THREE.MeshBasicMaterial({ map: makeSignTexture("BRAM'S DEN", 'Sell · Picks · Packs') })
+  new THREE.MeshBasicMaterial({ map: makeSignTexture("BRAM'S DEN", 'Sell · Values · Gear') })
 );
 denSign.position.set(0, 3.02, 1.7);
 bramGroup.add(denSign);
@@ -307,7 +307,7 @@ export const bHelmet = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, 0.2
 bHelmet.position.y = 2.25;
 bramBody.add(torso, apron, bHead, bHelmet);
 
-// Interactive 3D Leather Wallet on Bram's Counter
+// Interactive 3D Leather Wallet on Bram's Counter (ONLY place showing your money!)
 const walletGroup = new THREE.Group();
 walletGroup.position.set(0.88, 1.205, 1.22);
 walletGroup.rotation.y = -0.25;
@@ -323,8 +323,8 @@ wCoin.position.set(0.04, 0.02, -0.1);
 walletGroup.add(wBody, wFlap, wClasp, wCoin);
 
 export const walletHitbox = new THREE.Mesh(
-  new THREE.BoxGeometry(0.68, 0.36, 0.54),
+  new THREE.BoxGeometry(0.72, 0.40, 0.58),
   new THREE.MeshBasicMaterial({ visible: false })
 );
-walletHitbox.position.y = 0.06;
+walletHitbox.position.y = 0.08;
 walletGroup.add(walletHitbox);
