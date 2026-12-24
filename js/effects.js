@@ -9,64 +9,79 @@ import { scene, camera } from './scene.js';
 export const particles = [];
 export const drops = [];
 
+// Shared particle geometry to eliminate per-burst geometry churn
+const UNIT_BOX_GEO = new THREE.BoxGeometry(1, 1, 1);
+
+export function disposeDropMesh(obj) {
+  obj.traverse(child => {
+    if (child.geometry && child.geometry !== UNIT_BOX_GEO) {
+      child.geometry.dispose();
+    }
+    if (child.material) {
+      if (Array.isArray(child.material)) child.material.forEach(m => m.dispose());
+      else child.material.dispose();
+    }
+  });
+}
+
+function addParticle(pos, color, sx, sy, sz, vx, vy, vz, life) {
+  const m = new THREE.Mesh(UNIT_BOX_GEO, new THREE.MeshBasicMaterial({ color }));
+  m.scale.set(sx, sy, sz);
+  m.position.copy(pos);
+  scene.add(m);
+  particles.push({ mesh: m, baseSX: sx, baseSY: sy, baseSZ: sz, vx, vy, vz, life, maxLife: life });
+}
+
 export function spawnBurst(pos, color, count, power = 1) {
   for (let i = 0; i < count; i++) {
-    const m = new THREE.Mesh(
-      new THREE.BoxGeometry(0.09, 0.09, 0.09),
-      new THREE.MeshBasicMaterial({ color: i % 3 === 0 ? 0x55525a : color })
+    addParticle(
+      pos,
+      i % 3 === 0 ? 0x55525a : color,
+      0.09, 0.09, 0.09,
+      (Math.random() - 0.5) * 4.8 * power,
+      (1.5 + Math.random() * 4.0) * power,
+      (Math.random() - 0.5) * 4.8 * power,
+      0.45 + Math.random() * 0.35
     );
-    m.position.copy(pos);
-    scene.add(m);
-    particles.push({
-      mesh: m,
-      vx: (Math.random() - 0.5) * 4.8 * power,
-      vy: (1.5 + Math.random() * 4.0) * power,
-      vz: (Math.random() - 0.5) * 4.8 * power,
-      life: 0.45 + Math.random() * 0.35
-    });
   }
 }
 
 export function spawnWallShatterBurst(wall) {
   const origin = new THREE.Vector3(wall.x, wall.y + Math.min(3.5, wall.ch * 0.4), wall.z);
+  const tmp = new THREE.Vector3();
   for (let i = 0; i < 42; i++) {
     const isSpark = i % 4 === 0;
-    const m = new THREE.Mesh(
-      new THREE.BoxGeometry(isSpark ? 0.14 : 0.36, isSpark ? 0.14 : 0.32, isSpark ? 0.18 : 0.30),
-      new THREE.MeshBasicMaterial({ color: isSpark ? 0xffc04d : (i % 2 === 0 ? 0x4b444c : 0x2c272c) })
-    );
-    m.position.set(
+    tmp.set(
       origin.x + (Math.random() - 0.5) * wall.hw * 1.1,
       origin.y + (Math.random() - 0.5) * 3.0,
       origin.z + (Math.random() - 0.5) * 1.0
     );
-    scene.add(m);
-    particles.push({
-      mesh: m,
-      vx: (Math.random() - 0.5) * 10.5,
-      vy: 2.2 + Math.random() * 6.5,
-      vz: (Math.random() - 0.5) * 11.5,
-      life: 0.7 + Math.random() * 0.55
-    });
+    addParticle(
+      tmp,
+      isSpark ? 0xffc04d : (i % 2 === 0 ? 0x4b444c : 0x2c272c),
+      isSpark ? 0.14 : 0.36,
+      isSpark ? 0.14 : 0.32,
+      isSpark ? 0.18 : 0.30,
+      (Math.random() - 0.5) * 10.5,
+      2.2 + Math.random() * 6.5,
+      (Math.random() - 0.5) * 11.5,
+      0.7 + Math.random() * 0.55
+    );
   }
 }
 
 export function spawnDeflectSparks(pos) {
   const toCam = camera.position.clone().sub(pos).normalize();
   for (let i = 0; i < 16; i++) {
-    const m = new THREE.Mesh(
-      new THREE.BoxGeometry(0.055, 0.055, 0.14),
-      new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xffffff : 0xffd26b })
+    addParticle(
+      pos,
+      i % 2 === 0 ? 0xffffff : 0xffd26b,
+      0.055, 0.055, 0.14,
+      toCam.x * (2.6 + Math.random() * 2.5) + (Math.random() - 0.5) * 5.2,
+      1.6 + Math.random() * 4.2,
+      toCam.z * (2.6 + Math.random() * 2.5) + (Math.random() - 0.5) * 5.2,
+      0.28 + Math.random() * 0.22
     );
-    m.position.copy(pos);
-    scene.add(m);
-    particles.push({
-      mesh: m,
-      vx: toCam.x * (2.6 + Math.random() * 2.5) + (Math.random() - 0.5) * 5.2,
-      vy: 1.6 + Math.random() * 4.2,
-      vz: toCam.z * (2.6 + Math.random() * 2.5) + (Math.random() - 0.5) * 5.2,
-      life: 0.28 + Math.random() * 0.22
-    });
   }
 }
 
@@ -133,7 +148,6 @@ export function spawnDrops(oreNode, brokeOnCrit) {
   const range = sz.dropMax - sz.dropMin + 1;
   const count = sz.dropMin + Math.floor(Math.random() * range) + (brokeOnCrit ? 1 : 0);
 
-  // Wall ores eject inward slightly so crystals fall cleanly onto the floor instead of behind the wall
   const spawnOrigin = oreNode.group.position.clone();
   if (oreNode.isWall && oreNode.wallNormal) {
     spawnOrigin.addScaledVector(oreNode.wallNormal, 0.85);
@@ -168,6 +182,32 @@ export function spawnDrops(oreNode, brokeOnCrit) {
       phase: Math.random() * 6.28
     });
   }
+}
+
+export function spawnEnemyDrop(enemy) {
+  const oreDef = ORES[enemy.eyeOreId];
+  if (!oreDef) return;
+  const sz = enemy.isBig ? SIZE_MODIFIERS.normal : SIZE_MODIFIERS.small;
+  const mut = MUTATIONS.none;
+  const g = buildDropMesh(oreDef, sz, mut, 1);
+  const pos = enemy.group.position;
+  g.position.set(pos.x, pos.y + enemy.hitY, pos.z);
+  scene.add(g);
+
+  drops.push({
+    oreId: enemy.eyeOreId,
+    sizeId: sz.id,
+    mutationId: mut.id,
+    qty: 1,
+    isDeathDrop: false,
+    mesh: g,
+    vx: (Math.random() - 0.5) * 1.6,
+    vy: 3.2,
+    vz: (Math.random() - 0.5) * 1.6,
+    floor: floorY(pos.z) + 0.18 * sz.dropScale,
+    settled: false,
+    phase: Math.random() * 6.28
+  });
 }
 
 // Drop every ore in the player's pack at the death spot (grouped per key for smooth performance)
