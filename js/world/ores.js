@@ -26,6 +26,7 @@ function applyNodeVisuals(node) {
   if (mut.id === 'rust') {
     node.rockMat.map = rustTex;
     node.rockMat.color.setHex(0x9a6448);
+    node.crystalMat.map = rustTex;
     node.crystalMat.color.setHex(0x9c5530);
     node.crystalMat.emissive.setHex(0x5c2b12);
     node.crystalMat.emissiveIntensity = Math.max(0.18, def.emissive * 0.35);
@@ -48,7 +49,7 @@ function applyNodeVisuals(node) {
     node.halo.material.opacity = 0.34;
   } else {
     node.rockMat.map = mut.id === 'crystal' ? crystalTex : objRockTex;
-    node.rockMat.color.setHex(mut.id === 'rust' ? 0x9a6448 : mut.color);
+    node.rockMat.color.setHex(mut.color);
     node.crystalMat.map = mut.id === 'crystal' ? crystalTex : oreTex;
     node.crystalMat.color.setHex(def.color);
     node.crystalMat.emissive.setHex(def.color);
@@ -69,6 +70,7 @@ function applyNodeVisuals(node) {
   node.targetScale = sz.nodeScale;
   node.halo.scale.set(2.4 + (mut.rank * 0.35), 2.4 + (mut.rank * 0.35), 1);
   node.crystalBaseEmissive = node.crystalMat.emissiveIntensity;
+  node.plateBaseEmissive = mut.emissive;
 }
 
 export function createOreNode(oreId, pos, normalVec, zoneId, isWall) {
@@ -148,6 +150,7 @@ export function createOreNode(oreId, pos, normalVec, zoneId, isWall) {
     def,
     isWall,
     wallNormal: normalVec ? normalVec.clone() : new THREE.Vector3(0, 1, 0),
+    baseQuat: group.quaternion.clone(),
     mutationId,
     mutDef,
     sizeId,
@@ -161,6 +164,7 @@ export function createOreNode(oreId, pos, normalVec, zoneId, isWall) {
     plates,
     halo,
     crystalBaseEmissive: def.emissive,
+    plateBaseEmissive: mutDef.emissive,
     hp: maxHp,
     maxHp,
     alive: true,
@@ -197,6 +201,10 @@ export function resetAndRerollNode(node) {
   node.alive = true;
   node.baseScale = 0.05;
   node.targetScale = node.sizeDef.nodeScale;
+  node.flashTimer = 0;
+  node.deflectFlash = 0;
+  node.wobble = 0;
+  node.wobbleVel = 0;
   applyNodeVisuals(node);
   node.group.visible = true;
 }
@@ -219,11 +227,11 @@ for (let zi = 1; zi < ZONES.length; zi++) {
     let z = zn.zMax - 4.2 - t * (zn.zMax - zn.zMin - 8.4);
     const side = (i % 2 === 0 ? -1 : 1);
     const oreId = zn.ores[i % zn.ores.length];
-    const isWall = (i % 3 === 1); // ~33–35% spawn flush on walls within reach
+    const isWall = (i % 3 === 1);
 
     if (isWall) {
       if (sectionWalls.some(w => Math.abs(z - w.z) < 4.0)) z -= 4.2;
-      const hOff = 1.25 + Math.random() * 0.85; // 1.25–2.10 (player eye is 1.65, reach 4.8)
+      const hOff = 1.25 + Math.random() * 0.85; // 1.25–2.10 (eye is 1.65, reach 4.8)
       const wp = getWallPointAndNormal(z, side, hOff);
       createOreNode(oreId, wp.pos, wp.normal, zn.id, true);
     } else {
