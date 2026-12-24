@@ -7,7 +7,8 @@ export const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x3a2a24);
 scene.fog = new THREE.FogExp2(0x3a2a24, 0.011);
 
-export const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.08, 2400);
+// Tighter near/far ratio (0.15 / 1850) roughly doubles floor Z-buffer precision
+export const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.15, 1850);
 export const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
